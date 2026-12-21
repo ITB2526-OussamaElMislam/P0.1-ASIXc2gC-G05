@@ -39,6 +39,17 @@ services:
     networks: [extagram]
     restart: unless-stopped
 
+  # Inicializa el volumen "uploads" con el propietario de PHP (www-data, uid 33).
+  # Sin esto, el volumen puede crearse como root y PHP no podría guardar las imágenes.
+  uploads-init:
+    image: busybox
+    container_name: uploads-init
+    command: sh -c "chown -R 33:33 /uploads && chmod 775 /uploads"
+    volumes:
+      - uploads:/uploads
+    restart: "no"
+    networks: [extagram]
+
   # S4 · PHP-FPM con upload.php. Escribe las imágenes en el volumen "uploads".
   s4:
     build: ./deploy/php
@@ -47,7 +58,11 @@ services:
     volumes:
       - ./src/php/upload.php:/var/www/html/upload.php:ro
       - uploads:/var/www/html/uploads
-    depends_on: [s7]
+    depends_on:
+      s7:
+        condition: service_started
+      uploads-init:
+        condition: service_completed_successfully
     networks: [extagram]
     restart: unless-stopped
 
@@ -57,6 +72,9 @@ services:
     container_name: s5-images
     volumes:
       - uploads:/usr/share/nginx/html:ro
+    depends_on:
+      uploads-init:
+        condition: service_completed_successfully
     networks:
       extagram:
         aliases: [storage.extagram.itb]
