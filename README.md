@@ -15,6 +15,8 @@ Despliegue de **extagram**, una aplicación PHP para subir imágenes y publicarl
 | [docs/04-control-versiones](docs/04-control-versiones/README.md) | Git y GitHub, clave SSH y plan B |
 | [actas](actas/README.md) | Actas de sprint planning y sprint review, con captura de ProofHub |
 | [sprints](sprints/README.md) | Planificación, review y retrospectiva de cada sprint |
+| `deploy/` | Configuración de S1 y Dockerfile de PHP |
+| `scripts/` | `preparar_vm.sh` y `actualizar.sh` |
 | `src/` | Código de la aplicación del enunciado |
 | `sql/` | Esquema de la base de datos del enunciado |
 | `diagramas/` | Esquema de red (Packet Tracer o similar) |
@@ -33,4 +35,4 @@ Despliegue de **extagram**, una aplicación PHP para subir imágenes y publicarl
 
 ## Estado
 
-Repositorio creado. Pendiente de empezar el Sprint 1 (ver [sprints/sprint-1.md](sprints/sprint-1.md)).
+Repositorio creado con la estructura, el código del enunciado y un `docker-compose.yml` del stack S1 a S7 (sin probar todavía en una VM). Ver [docs/02-docker](docs/02-docker/README.md) y [sprints/sprint-1.md](sprints/sprint-1.md).

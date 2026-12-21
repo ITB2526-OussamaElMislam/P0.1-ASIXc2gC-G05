@@ -2,4 +2,66 @@
 
 Proyecto P0.1 · módulo 0379 · grupo 05
 
-_Pendiente (Sprints 2 y 3): contenedores S1 a S7, red puente, volumen `/uploads` compartido entre S4 y S5, ficheros de configuración de NGINX y capturas._
+Todo el stack (S1 a S7) se define en el [`docker-compose.yml`](../../docker-compose.yml) de la raíz del repositorio. El estado de cada pieza está en el apartado 6.
+
+## 1. Cómo se arranca
+
+En una VM Ubuntu nueva, una sola vez:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/ITB2526-OussamaElMislam/P0.1-ASIXc2gC-G05.git
+cd P0.1-ASIXc2gC-G05
+sudo ./scripts/preparar_vm.sh          # instala Docker, Docker Compose y Git
+# cerrar sesión y volver a entrar para que el grupo docker se aplique
+./scripts/actualizar.sh                # git pull + docker compose up -d --build
+```
+
+Para actualizar después de que alguien suba cambios: `./scripts/actualizar.sh`.
+
+## 2. Qué es cada servicio
+
+| Servicio | Contenedor | Imagen | Qué monta del repositorio |
+|---|---|---|---|
+| `s1` | `s1-proxy` | `nginx:alpine` | `deploy/s1-proxy/default.conf` |
+| `s2` | `s2-php` | `extagram-php` (`deploy/php/Dockerfile`) | `src/php/extagram.php` |
+| `s3` | `s3-php` | `extagram-php` | `src/php/extagram.php` |
+| `s4` | `s4-upload` | `extagram-php` | `src/php/upload.php` y el volumen `uploads` |
+| `s5` | `s5-images` | `nginx:alpine` | el volumen `uploads` (solo lectura) |
+| `s6` | `s6-static` | `nginx:alpine` | `src/static/` |
+| `s7` | `s7-mysql` | `mysql:8.0` | `sql/extagram_db.sql` (se carga en el primer arranque) y el volumen `mysql_data` |
+
+## 3. Por qué los ficheros se montan y no se copian a la imagen
+
+Los ficheros de configuración y el código se montan desde el repositorio (*bind mounts*). Al hacer `git pull`, el contenedor ya ve el fichero nuevo y no hay que reconstruir la imagen; basta con recargar el servicio (`docker compose restart s1`). La única imagen que se construye es la de PHP, porque `php:fpm` no trae la extensión `mysqli` que necesitan `extagram.php` y `upload.php`. Esa imagen solo se reconstruye si cambia `deploy/php/Dockerfile`.
+
+En Git van el compose, las configuraciones, el código y los Dockerfile. No van las imágenes ni los datos de los volúmenes (`mysql_data`, `uploads`).
+
+## 4. Cómo viaja una petición
+
+1. El navegador entra por el puerto 80 de **S1**.
+2. `/` y `/extagram.php` se reparten con *round-robin* entre **S2** y **S3** por FastCGI (puerto 9000).
+3. `/upload.php` va a **S4**, que guarda la imagen en el volumen `uploads`.
+4. La página pide `static.extagram.itb` (CSS y SVG, servidos por **S6**) y `storage.extagram.itb` (imágenes, servidas por **S5**). S1 distingue los tres nombres por la cabecera `Host`.
+5. S2, S3 y S4 consultan `db.extagram.itb`, que es el alias de red de **S7** dentro de Docker.
+
+## 5. Nombres y cliente
+
+`db.extagram.itb` solo lo usa PHP dentro de Docker, así que se resuelve con el alias de la red. En cambio `static.extagram.itb` y `storage.extagram.itb` los usa el **navegador**, y por eso el equipo desde el que se abre la web debe resolverlos hacia la IP de la VM. Una opción es añadirlos al fichero `hosts` del cliente:
+
+```
+<IP de la VM>  extagram.itb static.extagram.itb storage.extagram.itb
+```
+
+## 6. Estado
+
+| Pieza | Estado |
+|---|---|
+| `docker-compose.yml` | La sintaxis se ha validado con `docker compose config` |
+| Configuración de S1 | `nginx -t` correcto, y el reparto por nombre a S5 y S6 se ha probado con servidores de prueba |
+| PHP (`php -l`) | Sin errores de sintaxis |
+| Arranque real de los contenedores, subida de una imagen y balanceo | **Pendiente de probar en la VM de Isard** |
+
+### Pendiente de decidir
+
+El código del enunciado carga el CSS, el SVG y las imágenes por `https://`, pero este proyecto no incluye TLS (la seguridad se añade en P0.2). Con S1 escuchando en el puerto 80 esas URLs no cargarán. Hay dos salidas: cambiar `https://` por `http://` en `src/php/extagram.php` (un cambio mínimo sobre el código del enunciado), o añadir un certificado autofirmado en S1.

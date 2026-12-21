@@ -1,0 +1,101 @@
+# extagram · P0.1 · módulo 0379 · grupo 05
+# Arranque:  docker compose up -d --build     Parada:  docker compose down
+# Los ficheros de configuración y el código se montan desde el repositorio (bind mounts):
+# al hacer git pull solo hay que recargar el servicio afectado, sin reconstruir imágenes.
+
+name: extagram
+
+services:
+  # S1 · proxy inverso y balanceador. Única entrada desde el navegador (puerto 80).
+  s1:
+    image: nginx:alpine
+    container_name: s1-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/s1-proxy/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [s2, s3, s4, s5, s6]
+    networks: [extagram]
+    restart: unless-stopped
+
+  # S2 y S3 · PHP-FPM con extagram.php (parte dinámica, balanceada)
+  s2:
+    build: ./deploy/php
+    image: extagram-php
+    container_name: s2-php
+    volumes:
+      - ./src/php/extagram.php:/var/www/html/extagram.php:ro
+    depends_on: [s7]
+    networks: [extagram]
+    restart: unless-stopped
+
+  s3:
+    build: ./deploy/php
+    image: extagram-php
+    container_name: s3-php
+    volumes:
+      - ./src/php/extagram.php:/var/www/html/extagram.php:ro
+    depends_on: [s7]
+    networks: [extagram]
+    restart: unless-stopped
+
+  # S4 · PHP-FPM con upload.php. Escribe las imágenes en el volumen "uploads".
+  s4:
+    build: ./deploy/php
+    image: extagram-php
+    container_name: s4-upload
+    volumes:
+      - ./src/php/upload.php:/var/www/html/upload.php:ro
+      - uploads:/var/www/html/uploads
+    depends_on: [s7]
+    networks: [extagram]
+    restart: unless-stopped
+
+  # S5 · NGINX que sirve las imágenes subidas (mismo volumen que S4, solo lectura)
+  s5:
+    image: nginx:alpine
+    container_name: s5-images
+    volumes:
+      - uploads:/usr/share/nginx/html:ro
+    networks:
+      extagram:
+        aliases: [storage.extagram.itb]
+    restart: unless-stopped
+
+  # S6 · NGINX que sirve style.css y preview.svg
+  s6:
+    image: nginx:alpine
+    container_name: s6-static
+    volumes:
+      - ./src/static:/usr/share/nginx/html:ro
+    networks:
+      extagram:
+        aliases: [static.extagram.itb]
+    restart: unless-stopped
+
+  # S7 · MySQL. El esquema (sql/extagram_db.sql) se carga solo en el primer arranque.
+  s7:
+    image: mysql:8.0
+    container_name: s7-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cambia_esta_clave}
+    volumes:
+      - ./sql/extagram_db.sql:/docker-entrypoint-initdb.d/01-extagram.sql:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      extagram:
+        aliases: [db.extagram.itb]
+    restart: unless-stopped
+
+networks:
+  extagram:
+    driver: bridge
+
+volumes:
+  uploads:
+  mysql_data:
