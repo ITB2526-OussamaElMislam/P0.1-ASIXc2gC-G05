@@ -55,13 +55,28 @@ En Git van el compose, las configuraciones, el código y los Dockerfile. No van 
 
 ## 6. Estado
 
-| Pieza | Estado |
+Probado el 2026-12-22 en una VM de Isard (Ubuntu 24.04.3 limpio, sin Docker ni Git), siguiendo exactamente los pasos del apartado 1.
+
+| Pieza | Resultado |
 |---|---|
-| `docker-compose.yml` | La sintaxis se ha validado con `docker compose config` |
-| Configuración de S1 | `nginx -t` correcto, y el reparto por nombre a S5 y S6 se ha probado con servidores de prueba |
-| PHP (`php -l`) | Sin errores de sintaxis |
-| Arranque real de los contenedores, subida de una imagen y balanceo | **Pendiente de probar en la VM de Isard** |
+| `scripts/preparar_vm.sh` | Instala Docker, Docker Compose y Git en la VM limpia |
+| `./scripts/actualizar.sh` | Descarga las imágenes y levanta los 7 servicios (S1 a S7) |
+| Web principal (`GET /`) | 200 |
+| Estáticos de S6 | 200 |
+| Subida con imagen (`POST /upload.php`) | 302, y el texto aparece en la web |
+| Imagen servida por S5 | 200 |
+| Caída de S2 y caída de S3 (por separado) | 200 en los 4 intentos de cada una |
 
-### Pendiente de decidir
+Las pruebas se repiten con `python3 scripts/probar.py` (solo usa la librería estándar de Python).
 
-El código del enunciado carga el CSS, el SVG y las imágenes por `https://`, pero este proyecto no incluye TLS (la seguridad se añade en P0.2). Con S1 escuchando en el puerto 80 esas URLs no cargarán. Hay dos salidas: cambiar `https://` por `http://` en `src/php/extagram.php` (un cambio mínimo sobre el código del enunciado), o añadir un certificado autofirmado en S1.
+### Fallos encontrados al probar y cómo se corrigieron
+
+1. **S1 no pasaba los parámetros a PHP.** El `include /etc/nginx/fastcgi_params` estaba a nivel de `server`; NGINX no lo hereda en un `location` que define su propio `fastcgi_param`. PHP respondía 200 con cuerpo vacío. Se movió el `include` dentro de cada `location`.
+2. **El volumen `uploads` se creaba como `root`.** S5 (NGINX) lo montaba primero y Docker copiaba dentro los ficheros de su imagen, así que PHP (`www-data`) no podía guardar las imágenes. Se añadió el servicio `uploads-init`, que da el propietario correcto al volumen antes de arrancar S4 y S5.
+3. **Un servidor caído tardaba en recuperarse.** NGINX mantiene marcado como caído durante 10 s al servidor que falla. Se redujo a 3 s (`fail_timeout=3s`) y se limitó el tiempo de conexión a 2 s.
+
+### Pendiente
+
+- **Resolución de nombres desde el navegador y el `https://` del código.** El código del enunciado carga el CSS, el SVG y las imágenes por `https://`, pero este proyecto no incluye TLS (la seguridad se añade en P0.2) y S1 escucha en el puerto 80. Para verlo en un navegador hay que cambiar `https://` por `http://` en `src/php/extagram.php`, o añadir un certificado autofirmado en S1. Está pendiente de decidir.
+- Probar la web desde un navegador de otro equipo, con el fichero `hosts` del apartado 5.
+- La prueba se ha hecho con peticiones HTTP desde la propia VM, con la cabecera `Host` de cada nombre.
