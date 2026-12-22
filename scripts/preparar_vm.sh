@@ -9,9 +9,9 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "Ejecuta este script con sudo."; exit 1
 fi
 
-echo "=== 1. Instalando Git, Docker y Docker Compose ==="
+echo "=== 1. Instalando Git, OpenSSL, Docker y Docker Compose ==="
 apt-get update -y
-apt-get install -y git docker.io docker-compose-v2
+apt-get install -y git openssl curl docker.io docker-compose-v2
 
 echo "=== 2. Activando Docker ==="
 systemctl enable --now docker

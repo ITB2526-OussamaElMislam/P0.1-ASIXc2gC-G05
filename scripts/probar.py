@@ -7,7 +7,7 @@ Uso, en la VM con el stack arrancado:   python3 scripts/probar.py
 Comprueba: web principal, estáticos (S6), subida (S4), imagen (S5), reparto entre S2 y S3
 y la caída de un nodo redundante. Para la prueba de caída para y arranca S2 y S3.
 """
-import http.client, re, subprocess, time, uuid
+import http.client, re, ssl, subprocess, time, uuid
 
 def req(method="GET", path="/", host="localhost", body=None, headers=None):
     c = http.client.HTTPConnection("127.0.0.1", 80, timeout=8)
@@ -17,6 +17,15 @@ def req(method="GET", path="/", host="localhost", body=None, headers=None):
         return r.status, r.read().decode("utf-8", "replace")
     except Exception as e:
         return "ERR", str(e)
+
+def req_https(path="/", host="extagram.itb"):
+    # El certificado es autofirmado: se comprueba que responde, sin validar la cadena de confianza
+    ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+    try:
+        c = http.client.HTTPSConnection("127.0.0.1", 443, timeout=8, context=ctx)
+        c.request("GET", path, headers={"Host": host}); r = c.getresponse(); r.read(); return r.status
+    except Exception as e:
+        return "ERR " + str(e)
 
 def sh(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
@@ -30,6 +39,9 @@ print("mysql:", sh("docker inspect -f '{{.State.Health.Status}}' s7-mysql"))
 
 print("== 1. Web principal         GET / ->", req()[0])
 print("== 2. Estáticos (S6)        GET style.css ->", req(path="/style.css", host="static.extagram.itb")[0])
+
+print("== 2b. HTTPS (S1, certificado autofirmado)  extagram.itb ->", req_https(),
+      "| static ->", req_https("/style.css", "static.extagram.itb"))
 
 b = uuid.uuid4().hex
 png = b"\x89PNG\r\n\x1a\n" + b"0" * 64
