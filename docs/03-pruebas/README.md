@@ -10,6 +10,8 @@ El enunciado pide dos pruebas: la operativa de la web y la caída de nodos redun
 |---|---|---|
 | Operativa de la web | `GET /` devuelve la página | 200 |
 | Operativa de la web | S6 sirve `style.css` | 200 |
+| Operativa de la web | HTTPS en S1 (certificado autofirmado) para `extagram.itb` y `static.extagram.itb` | 200 |
+| Operativa de la web | La web abre en Firefox por `https://extagram.itb` con estilos y formulario | Correcto (captura pendiente) |
 | Operativa de la web | Se publica un texto con imagen: `POST /upload.php` | 302, y el texto aparece en la web |
 | Operativa de la web | S5 sirve la imagen subida | 200 |
 | Caída de nodos redundantes | Con S2 parado la web responde por S3 | 200 en 4 de 4 |

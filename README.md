@@ -16,7 +16,7 @@ Despliegue de **extagram**, una aplicación PHP para subir imágenes y publicarl
 | [actas](actas/README.md) | Actas de sprint planning y sprint review, con captura de ProofHub |
 | [sprints](sprints/README.md) | Planificación, review y retrospectiva de cada sprint |
 | `deploy/` | Configuración de S1 y Dockerfile de PHP |
-| `scripts/` | `preparar_vm.sh`, `actualizar.sh` y `probar.py` |
+| `scripts/` | `preparar_vm.sh`, `actualizar.sh`, `generar_cert.sh` y `probar.py` |
 | `src/` | Código de la aplicación del enunciado |
 | `sql/` | Esquema de la base de datos del enunciado |
 | `diagramas/` | Esquema de red (Packet Tracer o similar) |
@@ -35,4 +35,4 @@ Despliegue de **extagram**, una aplicación PHP para subir imágenes y publicarl
 
 ## Estado
 
-Stack S1 a S7 desplegado y probado en una VM de Isard (web, subida de imágenes y caída de S2 o S3). Ver [docs/02-docker](docs/02-docker/README.md) y [docs/03-pruebas](docs/03-pruebas/README.md). Pendiente: el `https://` del código del enunciado y la prueba desde un navegador.
+Stack S1 a S7 desplegado y probado en una VM de Isard (web, subida de imágenes y caída de S2 o S3). Ver [docs/02-docker](docs/02-docker/README.md) y [docs/03-pruebas](docs/03-pruebas/README.md). Incluye HTTPS con certificado autofirmado. Pendiente: capturas y prueba desde otro equipo.

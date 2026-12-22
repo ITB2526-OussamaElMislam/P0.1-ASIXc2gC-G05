@@ -45,13 +45,25 @@ En Git van el compose, las configuraciones, el código y los Dockerfile. No van 
 4. La página pide `static.extagram.itb` (CSS y SVG, servidos por **S6**) y `storage.extagram.itb` (imágenes, servidas por **S5**). S1 distingue los tres nombres por la cabecera `Host`.
 5. S2, S3 y S4 consultan `db.extagram.itb`, que es el alias de red de **S7** dentro de Docker.
 
-## 5. Nombres y cliente
+## 5. HTTPS, nombres y cómo abrir la web en el navegador
 
-`db.extagram.itb` solo lo usa PHP dentro de Docker, así que se resuelve con el alias de la red. En cambio `static.extagram.itb` y `storage.extagram.itb` los usa el **navegador**, y por eso el equipo desde el que se abre la web debe resolverlos hacia la IP de la VM. Una opción es añadirlos al fichero `hosts` del cliente:
+**Certificado.** El código del enunciado carga el CSS, el SVG y las imágenes por `https://`, así que S1 escucha también en el puerto 443 con un **certificado autofirmado**. Lo genera `scripts/generar_cert.sh` (que ejecuta `actualizar.sh`) en `deploy/s1-proxy/certs/`, con los nombres `extagram.itb`, `static.extagram.itb`, `storage.extagram.itb` y `localhost`. La carpeta está en `.gitignore`: la clave privada no se sube al repositorio y cada VM genera la suya. Al ser autofirmado, el navegador mostrará un aviso de seguridad (es lo esperado en este proyecto; en P0.2 se puede sustituir por uno de confianza).
+
+**Nombres.** `db.extagram.itb` solo lo usa PHP dentro de Docker, y se resuelve con el alias de la red. En cambio `static.extagram.itb` y `storage.extagram.itb` los usa el **navegador**, así que el equipo desde el que se abre la web debe resolver los tres nombres hacia la VM. En el fichero `hosts` (en Linux `/etc/hosts`; en Windows `C:\Windows\System32\drivers\etc\hosts`):
 
 ```
 <IP de la VM>  extagram.itb static.extagram.itb storage.extagram.itb
 ```
+
+Si se abre el navegador **dentro de la propia VM**, la IP es `127.0.0.1`.
+
+**Pasos en el navegador** (una sola vez por nombre, porque cada nombre tiene su propia excepción):
+
+1. Abrir `https://static.extagram.itb/style.css`, pulsar *Avanzado* y *Aceptar el riesgo y continuar*.
+2. Hacer lo mismo con `https://storage.extagram.itb/`.
+3. Abrir `https://extagram.itb/` y aceptar el riesgo.
+
+Si se salta el paso 1 o el 2, la página principal se verá sin estilos o sin imágenes, porque el navegador bloquea en silencio los recursos de un nombre con certificado no aceptado.
 
 ## 6. Estado
 
@@ -61,8 +73,8 @@ Probado el 2026-12-22 en una VM de Isard (Ubuntu 24.04.3 limpio, sin Docker ni G
 |---|---|
 | `scripts/preparar_vm.sh` | Instala Docker, Docker Compose y Git en la VM limpia |
 | `./scripts/actualizar.sh` | Descarga las imágenes y levanta los 7 servicios (S1 a S7) |
-| Web principal (`GET /`) | 200 |
-| Estáticos de S6 | 200 |
+| Web principal (`GET /`) y por HTTPS (`https://extagram.itb`) | 200 |
+| Estáticos de S6, también por HTTPS | 200 |
 | Subida con imagen (`POST /upload.php`) | 302, y el texto aparece en la web |
 | Imagen servida por S5 | 200 |
 | Caída de S2 y caída de S3 (por separado) | 200 en los 4 intentos de cada una |
@@ -77,6 +89,6 @@ Las pruebas se repiten con `python3 scripts/probar.py` (solo usa la librería es
 
 ### Pendiente
 
-- **Resolución de nombres desde el navegador y el `https://` del código.** El código del enunciado carga el CSS, el SVG y las imágenes por `https://`, pero este proyecto no incluye TLS (la seguridad se añade en P0.2) y S1 escucha en el puerto 80. Para verlo en un navegador hay que cambiar `https://` por `http://` en `src/php/extagram.php`, o añadir un certificado autofirmado en S1. Está pendiente de decidir.
+- Capturas de pantalla de la web en el navegador y de las pruebas.
 - Probar la web desde un navegador de otro equipo, con el fichero `hosts` del apartado 5.
-- La prueba se ha hecho con peticiones HTTP desde la propia VM, con la cabecera `Host` de cada nombre.
+- Las pruebas de `scripts/probar.py` se hacen con peticiones HTTP/HTTPS desde la propia VM; la subida de una foto real desde el navegador se ha comprobado con el formulario de la web.
