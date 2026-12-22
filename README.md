@@ -36,3 +36,7 @@ Despliegue de **extagram**, una aplicación PHP para subir imágenes y publicarl
 ## Estado
 
 Stack S1 a S7 desplegado y probado en una VM de Isard (web, subida de imágenes y caída de S2 o S3). Ver [docs/02-docker](docs/02-docker/README.md) y [docs/03-pruebas](docs/03-pruebas/README.md). Incluye HTTPS con certificado autofirmado. Pendiente: capturas y prueba desde otro equipo.
+
+## Imágenes de demo
+
+`demo/imagenes/` contiene 100 fotos de relleno (degradados con formas, generadas con `scripts/generar_imagenes_demo.py`) para probar la subida y llenar el feed. `python3 scripts/subir_demo.py 20` sube las 20 primeras a `http://localhost` (el primer argumento es cuántas subir).
