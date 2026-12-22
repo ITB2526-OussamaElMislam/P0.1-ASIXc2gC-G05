@@ -1,46 +1,165 @@
+/* Extagram - estilo. Solo CSS: el HTML/PHP del enunciado no se modifica. */
+:root {
+	--brand: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+	--bg: #f4f5fb;
+	--card: #ffffff;
+	--line: #e6e8f0;
+	--text: #1f2330;
+	--muted: #8a90a2;
+	--blue: #3b82f6;
+}
+* { box-sizing: border-box; }
 body {
-	background: #fafafa;
-	font-family: sans;
 	margin: 0;
+	padding: 0 12px 60px;
+	background: var(--bg);
+	color: var(--text);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+	line-height: 1.45;
 }
- form {
+
+/* Cabecera de marca (sin tocar el HTML) */
+body::before {
+	content: "Extagram";
+	display: block;
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	margin: 0 -12px 24px;
+	padding: 14px 0;
+	text-align: center;
+	font-size: 1.7rem;
+	font-weight: 800;
+	letter-spacing: -.5px;
+	color: #fff;
+	background: var(--brand);
+	box-shadow: 0 4px 18px rgba(214, 41, 118, .35);
+}
+
+/* Tarjeta para publicar */
+form {
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
 	align-items: center;
-	gap: 1em;
-	background: white;
-	border-bottom: 1px solid #dbdbdb;
-	padding: 8px;
+	gap: 14px;
+	max-width: 470px;
+	margin: 0 auto 32px;
+	padding: 20px;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	box-shadow: 0 8px 30px rgba(31, 35, 48, .07);
 }
- input[type=text] {
-	border: 1px solid #dbdbdb;
-	padding: 8px;
-	width: 300px;
-} 
-input[type=submit] {
-	background: #0096f7;
-	color: white;
-	border: 0;
-	border-radius: 3px;
-	width: 300px;
-	padding: 8px;
-} 
+input[type=text] {
+	width: 100%;
+	padding: 13px 16px;
+	font: inherit;
+	color: var(--text);
+	background: #f7f8fc;
+	border: 2px solid transparent;
+	border-radius: 14px;
+	outline: none;
+	transition: border-color .2s, background .2s, box-shadow .2s;
+}
+input[type=text]:focus {
+	background: #fff;
+	border-color: #d62976;
+	box-shadow: 0 0 0 4px rgba(214, 41, 118, .12);
+}
 #file { display: none; }
- 
-#preview { max-width: 300px; }
- 
-.post {
-	max-width: 600px;
-	margin: 0 auto;
-	background: white;
-	display: flex;
-	flex-direction: column;
-	border: 1px solid #dbdbdb;
-	border-radius: 3px;
-	margin-bottom: 24px;
+label[for=file] {
+	display: block;
+	width: 100%;
+	cursor: pointer;
+	border-radius: 16px;
+	overflow: hidden;
+	border: 2px dashed #c9cde0;
+	transition: border-color .2s, transform .2s;
 }
- 
-.post img { max-width: 600px; }
- 
-.post p { padding: 16px; }
+label[for=file]:hover { border-color: #d62976; transform: scale(1.01); }
+#preview {
+	display: block;
+	width: 100%;
+	max-height: 360px;
+	object-fit: cover;
+}
+input[type=submit] {
+	width: 100%;
+	padding: 13px;
+	font: inherit;
+	font-weight: 700;
+	color: #fff;
+	background: var(--brand);
+	background-size: 200% 200%;
+	border: 0;
+	border-radius: 14px;
+	cursor: pointer;
+	transition: transform .15s, box-shadow .2s, background-position .4s;
+}
+input[type=submit]:hover {
+	background-position: 100% 0;
+	transform: translateY(-1px);
+	box-shadow: 0 8px 20px rgba(214, 41, 118, .35);
+}
+input[type=submit]:active { transform: translateY(1px); }
+
+/* Publicaciones */
+.post {
+	max-width: 470px;
+	margin: 0 auto 28px;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	overflow: hidden;
+	box-shadow: 0 8px 30px rgba(31, 35, 48, .07);
+	transition: transform .2s, box-shadow .2s;
+}
+.post:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 14px 38px rgba(31, 35, 48, .12);
+}
+/* Barra de usuario con avatar degradado */
+.post::before {
+	content: "extagram_user";
+	display: block;
+	padding: 14px 16px 14px 62px;
+	font-size: .92rem;
+	font-weight: 700;
+	background:
+		radial-gradient(circle at center, #fff 0 13px, transparent 14px) 14px 50% / 36px 36px no-repeat,
+		var(--brand) 14px 50% / 36px 36px no-repeat;
+	border-bottom: 1px solid var(--line);
+}
+.post p {
+	order: 2;
+	margin: 0;
+	padding: 14px 16px 16px;
+}
+.post img {
+	order: 1;
+	display: block;
+	width: 100%;
+	height: auto;
+	background: #eceef6;
+}
+.post::after {
+	content: "♥  💬  ➤";
+	order: 3;
+	display: block;
+	padding: 0 16px 14px;
+	color: var(--muted);
+	letter-spacing: 8px;
+}
+
+@media (max-width: 520px) {
+	body::before { font-size: 1.4rem; }
+	form, .post { border-radius: 14px; }
+}
+@media (prefers-color-scheme: dark) {
+	:root { --bg: #0e1016; --card: #181b24; --line: #272b38; --text: #eceef6; --muted: #7d8398; }
+	input[type=text] { background: #11131a; }
+	input[type=text]:focus { background: #0e1016; }
+	.post::before { background:
+		radial-gradient(circle at center, #181b24 0 13px, transparent 14px) 14px 50% / 36px 36px no-repeat,
+		var(--brand) 14px 50% / 36px 36px no-repeat; }
+}
